@@ -34,7 +34,9 @@ test('Alt+click pastes the selected range at the bar clicked, and Escape cancels
   expect(await bars(page)).toEqual(['F4', 'A4', 'C5', 'E5']);
 
   // A range from bar 1's note (Ctrl+Shift+Right from a note reaches through bar 2)
-  await notes.first().click();
+  // A whole note: in Firefox its hollow centre is not the topmost element at the point (no pointer-events: bounding-box),
+  // so Playwright's hit check refuses the click; the editor resolves it (glyph-run-hit.ts). Click as a user does.
+  await notes.first().click({ force: true });
   await page.getByTestId('selection-overlay').waitFor({ timeout: 30_000 });
   await page.keyboard.press('ControlOrMeta+Shift+ArrowRight');
   // The editor learns the selection kind from the engine asynchronously: wait until it knows it is a range

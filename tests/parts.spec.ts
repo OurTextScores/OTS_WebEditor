@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { expect, test, type Page } from './helpers/diagnostic-test';
 import { runCommand } from './helpers/commands';
+import { SCORE_OPERATION_TIMEOUT } from './helpers/score-timeouts';
 
 // Parts (roadmap E18, slice 1): the status bar shows the full score or one part; parts are made from the instruments
 // when the score has none; an edit in a part reaches the full score (linked parts); the whole-score tools return to
@@ -54,15 +55,17 @@ test('makes parts from the instruments and shows each, with the full score one c
 });
 
 test('an edit in a part reaches the full score', async ({ page }) => {
+  const fullScoreStaves = await staffLines(page);
   const select = page.getByTestId('part-select');
   await select.selectOption('generate');
   await select.selectOption('1'); // Cello
   await expect(page.locator('svg .Dynamic')).toHaveCount(0);
   await expect(select).toHaveValue('1');
-  await expect.poll(async () => (await staffLines(page)) > 0).toBe(true);
+  // The part's own drawing (half the staves), not the full score still on screen: its note is the one to click.
+  await expect.poll(() => staffLines(page)).toBe(fullScoreStaves / 2);
   const note = await centre(page, 'svg .Note', 1);
   await page.mouse.click(note.x, note.y);
-  await page.getByTestId('selection-overlay').waitFor({ timeout: 10_000 });
+  await page.getByTestId('selection-overlay').waitFor({ timeout: SCORE_OPERATION_TIMEOUT });
   await runCommand(page, 'add.mark.dynamic', 9);
   await expect(page.locator('svg .Dynamic')).toHaveCount(1, { timeout: 20_000 });
 
@@ -141,14 +144,16 @@ test('exports the shown part, named for it, and all parts as one ZIP of PDFs', a
 test("a part's elements offer score and part synchronization; the full score's do not", async ({
   page,
 }) => {
+  const fullScoreStaves = await staffLines(page);
   const select = page.getByTestId('part-select');
   await select.selectOption('generate');
   await select.selectOption('1'); // Cello
   await expect(select).toHaveValue('1');
-  await expect.poll(async () => (await staffLines(page)) > 0).toBe(true);
+  // The part's own drawing (half the staves), not the full score still on screen: its note is the one to click.
+  await expect.poll(() => staffLines(page)).toBe(fullScoreStaves / 2);
   const note = await centre(page, 'svg .Note', 1);
   await page.mouse.click(note.x, note.y);
-  await page.getByTestId('selection-overlay').waitFor({ timeout: 10_000 });
+  await page.getByTestId('selection-overlay').waitFor({ timeout: SCORE_OPERATION_TIMEOUT });
   await runCommand(page, 'add.mark.dynamic', 9);
   await expect(page.locator('svg .Dynamic')).toHaveCount(1, { timeout: 20_000 });
   const dynamic = await centre(page, 'svg .Dynamic');

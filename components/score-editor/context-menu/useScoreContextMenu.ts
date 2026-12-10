@@ -4,6 +4,7 @@ import { defaultCommandRegistry } from '../../../lib/commands/registry';
 import type { Score } from '../../../lib/webmscore-loader';
 import { pruneMenuNodes } from '../../shell/menuTree';
 import { glyphRunHitTarget, type ScoreClickOutcome } from '../canvas';
+import { isKeyboardContextMenu } from './contextMenuSource';
 import type { SelectionBox } from '../selection-types';
 import type { SimilarPattern } from '../commands';
 import {
@@ -218,7 +219,7 @@ export function useScoreContextMenu(inputs: ScoreContextMenuInputs) {
         return;
       }
       // The Menu key and Shift+F10 arrive here as a pointerless contextmenu event.
-      if ((event.nativeEvent as PointerEvent).pointerType === '') {
+      if (isKeyboardContextMenu(event.nativeEvent as PointerEvent & { mozInputSource?: number })) {
         await openAtSelection();
         return;
       }
