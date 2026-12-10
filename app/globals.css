@@ -6,24 +6,6 @@ svg .ots-playback-notehead {
   stroke: var(--ots-accent);
 }
 
-/*
- * The engine draws each glyph run as one <path pointer-events="bounding-box"> (svgfontoutlines.h), so a click inside
- * the run's box hits it: a whole or half notehead's hollow centre, the gaps in "8va". Firefox does not implement
- * bounding-box and hit-tests the painted fill, so those clicks fell through to the page's background rect. Where the
- * keyword is unsupported, give the path an invisible stroke wide enough to cover its holes and gaps (pointer-events:
- * all counts stroke geometry whatever its paint or opacity) and clip hits to the path's own box (fill-box), which is
- * the box bounding-box hit-tests. stroke-opacity keeps the stroke from painting when an effect gives the path a stroke
- * colour. The width is in the path's user units (the painter's, a notehead is about 55 wide).
- */
-@supports not (pointer-events: bounding-box) {
-  svg path[pointer-events='bounding-box'] {
-    pointer-events: all;
-    stroke-width: 400px;
-    stroke-opacity: 0;
-    clip-path: inset(0) fill-box;
-  }
-}
-
 /* Bravura has full SMuFL coverage; a global fallback for glyphs Leland lacks. */
 @font-face {
   font-family: 'BravuraFallback';
