@@ -47,12 +47,23 @@ export function fullscreen(): CheckResult {
   };
 }
 
+/** How long the storage check waits for an answer to the browser's persistent-storage prompt. */
+const PERSIST_ANSWER_MS = 5000;
+
 export async function storage(): Promise<CheckResult> {
   const manager = navigator.storage;
   if (!manager) return { supported: false };
   const estimate = await manager.estimate?.().catch(() => null);
   const persistedBefore = await manager.persisted?.().catch(() => null);
-  const persist = await manager.persist?.().catch(() => null);
+  // Firefox asks the user, and persist() waits for the answer: the report must not wait with it.
+  const persist = manager.persist
+    ? await Promise.race([
+        manager.persist().catch(() => null),
+        new Promise<'unanswered'>((resolve) =>
+          setTimeout(() => resolve('unanswered'), PERSIST_ANSWER_MS),
+        ),
+      ])
+    : undefined;
   return {
     supported: true,
     quotaMb: estimate?.quota ? Math.round(estimate.quota / 1048576) : null,

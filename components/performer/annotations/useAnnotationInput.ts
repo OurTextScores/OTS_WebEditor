@@ -32,9 +32,13 @@ export interface AnnotationInputOptions {
   ) => void;
 }
 
-/** A pointer that draws: the Pencil and a mouse always, a finger only with "draw with finger". */
+/**
+ * A pointer that draws: the Pencil and a mouse always, a finger only with "draw with finger". Anything but a finger
+ * draws: a pointer whose type the browser cannot tell has an empty pointerType (Pointer Events allow it; Playwright's
+ * Firefox reports its mouse so), and touch is always "touch".
+ */
 const draws = (event: React.PointerEvent, drawWithFinger: boolean) =>
-  event.pointerType === 'pen' || event.pointerType === 'mouse' || drawWithFinger;
+  event.pointerType !== 'touch' || drawWithFinger;
 
 /**
  * Pointer input in annotate mode: a stroke with the pen or highlighter, the eraser over marks, a tap that places a
