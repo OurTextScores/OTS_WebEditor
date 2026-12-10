@@ -1,10 +1,11 @@
 import { runCommand } from './helpers/commands';
 import { expect, test, type Page } from './helpers/diagnostic-test';
+import { performerTablet } from './helpers/performer-tablet';
 
 // Performer mode, Phase 7a: stamps made in performer mode are reviewed in the editor and engraved; performer mode then
 // shows the engraved notation instead of the stamp. Undo engraving puts everything back.
 
-test.use({ viewport: { width: 1180, height: 820 }, hasTouch: true });
+test.use(performerTablet);
 
 const SCORE = '/test_scores/bach_orig.mscz';
 const pageSvg = (p: Page) => p.getByTestId('performer-page-svg');

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { defaultCommandRegistry } from '../../../lib/commands/registry';
 import type { Score } from '../../../lib/webmscore-loader';
 import { pruneMenuNodes } from '../../shell/menuTree';
-import type { ScoreClickOutcome } from '../canvas';
+import { glyphRunHitTarget, type ScoreClickOutcome } from '../canvas';
 import type { SelectionBox } from '../selection-types';
 import type { SimilarPattern } from '../commands';
 import {
@@ -94,7 +94,7 @@ export function useScoreContextMenu(inputs: ScoreContextMenuInputs) {
   const resolveFromSvg = useCallback(
     async (event: React.MouseEvent, run: number): Promise<ResolvedContext | null> => {
       const inputs = latest.current;
-      const hit = svgHitAt(event.target as Element | null);
+      const hit = svgHitAt(glyphRunHitTarget(event.target as Element | null, event.clientX, event.clientY));
       const insideRange =
         inputs.hasBackendHighlighting &&
         pointInBoxes(inputs.clientToScorePoint(event.clientX, event.clientY), inputs.selectionBoxes);

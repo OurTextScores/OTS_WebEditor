@@ -1,10 +1,11 @@
 import { expect, test, type Page } from './helpers/diagnostic-test';
+import { performerTablet } from './helpers/performer-tablet';
 
 // Performer mode, Phase 1 (docs/private/PERFORMER_MODE_IMPLEMENTATION_PLAN_2026-11-05.md): a score opened at
 // /perform, laid out for the screen, locked while performing; pedal keys and taps turn pages; the controls open with
 // a long press near the top and change the music's size.
 
-test.use({ viewport: { width: 1180, height: 820 }, hasTouch: true }); // an 11" iPad in landscape
+test.use(performerTablet);
 
 const page = (p: Page) => p.getByTestId('performer-page-svg');
 const pageIndex = async (p: Page) => Number(await page(p).getAttribute('data-page'));

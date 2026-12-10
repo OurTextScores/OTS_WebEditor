@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { expect, test, type Page } from './helpers/diagnostic-test';
+import { performerTablet } from './helpers/performer-tablet';
 
 /**
  * Performer mode, Phase 5: the perform app and a setlist made available offline open with no network. The service
@@ -13,7 +14,7 @@ test.skip(
   process.env.PLAYWRIGHT_PROD !== '1',
   'needs a production build (the service worker is production-only)',
 );
-test.use({ viewport: { width: 1180, height: 820 }, hasTouch: true });
+test.use(performerTablet);
 test.setTimeout(240_000);
 
 const PORT = Number(process.env.PERFORMER_OFFLINE_PORT ?? 3121);

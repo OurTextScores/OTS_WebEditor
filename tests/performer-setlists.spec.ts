@@ -1,8 +1,9 @@
 import { expect, test, type Page } from './helpers/diagnostic-test';
+import { performerTablet } from './helpers/performer-tablet';
 
 // Performer mode, Phase 5: setlists. A pedal past the last page offers the next piece; the same pedal again goes.
 
-test.use({ viewport: { width: 1180, height: 820 }, hasTouch: true });
+test.use(performerTablet);
 
 const FIRST = '/test_scores/four_measures.musicxml';
 const SECOND = '/test_scores/lyrics_repeat_volta.musicxml';

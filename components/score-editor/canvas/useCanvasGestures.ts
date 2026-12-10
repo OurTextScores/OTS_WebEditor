@@ -10,6 +10,7 @@ import { performDragSelection } from './marquee-selection';
 import { usePointerGestureRefs } from './pointer-gesture';
 import { useGripEdit } from './useGripEdit';
 import { useNoteDrag } from './useNoteDrag';
+import { glyphRunHitTarget } from './glyph-run-hit';
 
 /** Values defined after the hook is called; ScoreEditor assigns them on every render, before any event or effect can read them. */
 export type CanvasGesturesLateInputs = {
@@ -147,7 +148,7 @@ export function useCanvasGestures(ctx: CanvasGesturesContext) {
       return;
     }
 
-    const pointerTarget = e.target as Element | null;
+    const pointerTarget = glyphRunHitTarget(e.target as Element | null, e.clientX, e.clientY);
     const spannerTarget = pointerTarget?.closest(
       '.SlurSegment, .HairpinSegment, .OttavaSegment, .PedalSegment, .VoltaSegment, .TrillSegment, .TextLineSegment',
     );
@@ -199,7 +200,7 @@ export function useCanvasGestures(ctx: CanvasGesturesContext) {
       !noteDragFinishingRef.current &&
       !dragAdditiveRef.current &&
       !noteInputActiveRef.current
-        ? findNoteDragCandidate(e.target as Element | null)
+        ? findNoteDragCandidate(pointerTarget)
         : null;
     if (noteDragCandidateRef.current) {
       // Async; typically resolved well before the drag threshold is crossed.

@@ -13,7 +13,9 @@ test('typing a dynamic in the popup adds it to the selected note, and undo takes
   const dynamics = page.locator('[data-testid="svg-container"] svg .Dynamic');
   await expect(dynamics).toHaveCount(0);
 
-  await notes.first().click();
+  // A whole note: in Firefox its hollow centre is not the topmost element at the point (no pointer-events: bounding-box),
+  // so Playwright's hit check refuses the click; the editor resolves it (glyph-run-hit.ts). Click as a user does.
+  await notes.first().click({ force: true });
   await page.getByTestId('selection-overlay').waitFor({ timeout: 30_000 });
   await runCommand(page, 'add.mark.dynamicEntry');
   const input = page.getByTestId('dynamic-entry-input');

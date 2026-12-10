@@ -1,8 +1,9 @@
 import { expect, test, type Page } from './helpers/diagnostic-test';
+import { performerTablet } from './helpers/performer-tablet';
 
 // Performer mode, Phase 4: annotations drawn over the score, anchored to the music, kept on the device.
 
-test.use({ viewport: { width: 1180, height: 820 }, hasTouch: true });
+test.use(performerTablet);
 
 const SCORE = '/test_scores/bach_orig.mscz';
 const page = (p: Page) => p.getByTestId('performer-page-svg');

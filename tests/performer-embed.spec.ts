@@ -2,6 +2,7 @@ import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { expect, test, type Page } from './helpers/diagnostic-test';
+import { performerTablet } from './helpers/performer-tablet';
 
 /**
  * Performer mode, Phase 5: the embed build (`npm run build:embed`, a static export under /score-editor) hosts the
@@ -14,7 +15,7 @@ test.skip(
   process.env.PLAYWRIGHT_EMBED !== '1',
   'needs the embed build in out/ (npm run build:embed)',
 );
-test.use({ viewport: { width: 1180, height: 820 }, hasTouch: true });
+test.use(performerTablet);
 test.setTimeout(240_000);
 
 const PORT = Number(process.env.PERFORMER_EMBED_PORT ?? 3122);

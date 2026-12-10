@@ -9,6 +9,7 @@ import { type SelectionBox, type SelectionFallback } from '../selection-types';
 import React from 'react';
 import type { GripEditInfo as GripEdit } from '../../../lib/webmscore-loader';
 import type { CanvasGesturesContext } from './useCanvasGestures';
+import { glyphRunHitTarget } from './glyph-run-hit';
 
 export type ScoreClickContext = Pick<
   CanvasGesturesContext,
@@ -150,7 +151,7 @@ export async function handleScoreClickImpl(
   const additiveSelection = e.metaKey || e.ctrlKey || e.shiftKey;
   const isShiftClick = e.shiftKey && !e.metaKey && !e.ctrlKey;
   // DOM-based hit testing
-  const target = e.target as Element;
+  const target = glyphRunHitTarget(e.target as Element, e.clientX, e.clientY);
 
   // Check if we clicked on a Note or Rest (or other interesting elements)
   // webmscore SVG classes: Note, Rest, Chord, etc.

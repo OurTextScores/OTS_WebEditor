@@ -56,7 +56,9 @@ test('R repeats a range after itself, and undo takes it back', async ({ page }) 
     });
   expect(await bars()).toEqual(['F4', 'A4', 'C5', 'E5']);
   // A range from bar 1's note (Ctrl+Shift+Right from a note reaches through bar 2)
-  await notes.first().click();
+  // A whole note: in Firefox its hollow centre is not the topmost element at the point (no pointer-events: bounding-box),
+  // so Playwright's hit check refuses the click; the editor resolves it (glyph-run-hit.ts). Click as a user does.
+  await notes.first().click({ force: true });
   await page.getByTestId('selection-overlay').waitFor({ timeout: 30_000 });
   await page.keyboard.press('ControlOrMeta+Shift+ArrowRight');
   await page.keyboard.press('r');

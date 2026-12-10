@@ -1,8 +1,9 @@
 import { expect, test, type Page } from './helpers/diagnostic-test';
+import { performerTablet } from './helpers/performer-tablet';
 
 // Performer mode, Phase 6: controls a finger can hit, VoiceOver can reach, and a page that can be read on a dim stage.
 
-test.use({ viewport: { width: 1180, height: 820 }, hasTouch: true });
+test.use(performerTablet);
 
 const SCORE = '/test_scores/bach_orig.mscz';
 const pageSvg = (p: Page) => p.getByTestId('performer-page-svg');

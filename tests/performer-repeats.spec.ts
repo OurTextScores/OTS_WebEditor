@@ -1,10 +1,11 @@
 import { expect, test, type Page } from './helpers/diagnostic-test';
+import { performerTablet } from './helpers/performer-tablet';
 
 // Performer mode, Phase 3: tap a repeat sign to go where the music goes next; the Play-through view writes the
 // repeats out. On lyrics_repeat_volta.musicxml: bar 2 is a first ending ending in an end-repeat, bar 3 the second
 // ending (played 1, 2, 1, 3).
 
-test.use({ viewport: { width: 1180, height: 820 }, hasTouch: true });
+test.use(performerTablet);
 
 const SCORE = '/test_scores/lyrics_repeat_volta.musicxml';
 const page = (p: Page) => p.getByTestId('performer-page-svg');
