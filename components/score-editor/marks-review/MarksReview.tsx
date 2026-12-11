@@ -28,9 +28,15 @@ const partName = (part: number) => (part < 0 ? 'Full score' : `Part ${part + 1}`
  */
 export function MarksReview({
   core,
+  editable = true,
   ai,
 }: {
   core: Pick<EditorCore, 'score' | 'performMutation' | 'runSerializedScoreOperation'>;
+  /**
+   * The editor takes edits (the score is open and interactive). Until then an engraving would be skipped (the editor
+   * refuses the mutation) and reported as "Engraved 0.", so Engrave waits.
+   */
+  editable?: boolean;
   /** The editor's AI settings: with a model and key, handwriting can be read (Phase 7c-2). */
   ai?: {
     aiEnabled: boolean;
@@ -187,7 +193,8 @@ export function MarksReview({
               size="sm"
               variant="primary"
               data-testid="marks-review-engrave"
-              disabled={review.busy || !hasItems}
+              disabled={review.busy || !hasItems || (toEngrave > 0 && !editable)}
+              title={toEngrave > 0 && !editable ? 'The score is still opening' : undefined}
               onClick={() => void review.engrave()}
             >
               {toEngrave ? `Engrave ${toEngrave}` : toDelete ? 'Apply' : 'Done reviewing'}

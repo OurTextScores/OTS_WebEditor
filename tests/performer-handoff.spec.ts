@@ -12,7 +12,9 @@ test('File ▸ Open in Performance Mode opens the edited score in performer mode
   const notesBefore = await page.locator('svg .Note').count();
 
   // An unsaved edit: a note made a rest
-  await page.locator('svg .Note').first().click();
+  // A whole note: in Firefox its hollow centre is not the topmost element at the point (no pointer-events: bounding-box),
+  // so Playwright's hit check refuses the click; the editor resolves it (glyph-run-hit.ts). Click as a user does.
+  await page.locator('svg .Note').first().click({ force: true });
   await page.getByTestId('selection-overlay').waitFor({ timeout: 10_000 });
   await page.keyboard.press('Delete');
   await expect(page.locator('svg .Note')).toHaveCount(notesBefore - 1, { timeout: 20_000 });
