@@ -56,7 +56,14 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Install ${{ matrix.browser }}
-        run: npx playwright install --with-deps ${{ matrix.browser }}
+        # --with-deps runs apt-get update, which fails the whole shard when one of the runner's package mirrors refuses
+        # for a moment (a 403 from packages.microsoft.com on 2026-12-12). Try again before giving up.
+        run: |
+          for attempt in 1 2 3; do
+            npx playwright install --with-deps ${{ matrix.browser }} && exit 0
+            sleep $((attempt * 30))
+          done
+          exit 1
       # Firefox and WebKit need an audio output on headless runners for their
       # AudioContext to resume. Chromium supplies its own fake output.
       - name: Audio sink for Firefox and WebKit

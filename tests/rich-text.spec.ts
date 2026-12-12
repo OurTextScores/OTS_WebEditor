@@ -16,13 +16,20 @@ const staffTextMarkup = async (page: Page) => {
 
 async function openEditor(page: Page) {
   const text = page.locator('svg .StaffText').first();
-  await text.waitFor({ timeout: 20_000 });
-  const point = await text.evaluate((element: SVGGraphicsElement) => {
-    const rect = element.getBoundingClientRect();
-    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-  });
-  await text.dispatchEvent('dblclick', { bubbles: true, button: 0, clientX: point.x, clientY: point.y });
-  await expect(page.getByTestId('inline-text-editor')).toBeVisible({ timeout: 20_000 });
+  const editor = page.getByTestId('inline-text-editor');
+  // Double-click again if the editor does not open: after an edit the score is redrawn, and on a slow runner (Firefox
+  // in CI) a double-click that reaches the text just before the redraw replaces it is lost.
+  await expect(async () => {
+    if (!(await editor.isVisible())) {
+      await text.waitFor({ timeout: 20_000 });
+      const point = await text.evaluate((element: SVGGraphicsElement) => {
+        const rect = element.getBoundingClientRect();
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      });
+      await text.dispatchEvent('dblclick', { bubbles: true, button: 0, clientX: point.x, clientY: point.y });
+    }
+    await expect(editor).toBeVisible({ timeout: 10_000 });
+  }).toPass({ timeout: 60_000 });
   return page.getByTestId('inline-text-content');
 }
 

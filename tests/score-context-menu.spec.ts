@@ -248,6 +248,9 @@ test('Similar on This Staff stays on the clicked staff; Similar takes both', asy
   await page.mouse.click(note.x, note.y, { button: 'right' });
   await selectSubmenu(page, 'context-item-edit.select.similarStaff-similar-on-this-staff');
   await expect.poll(async () => (await engineSelection(page)).count).toBe(4);
+  // Click only once the score shows the selection, as a user would: the engine has it before the redraw, and on a
+  // slow runner (Firefox in CI) a click during that redraw was lost.
+  await expect(page.locator('svg .Note.selected')).toHaveCount(4);
 
   // A right-click on a member of that list keeps the list, and MuseScore then offers only
   // Select ▸ More… (not in OTS yet), so single-select the note first, as a user would.
