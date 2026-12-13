@@ -37,19 +37,17 @@ const loadFourMeasures = async (page: Page) => {
 const selectWholeNote = async (page: Page, index: number) => {
   const note = page.locator('svg .Note').nth(index);
   await expect(note).toBeVisible({ timeout: 20_000 });
-  let box = await note.boundingBox();
-  await expect
-    .poll(
-      async () => {
-        box = await note.boundingBox();
-        return box !== null;
-      },
-      { timeout: 20_000 },
-    )
-    .toBe(true);
-  if (!box) throw new Error(`Note ${index} has no bounding box`);
-  // Whole-note centers are transparent, so click the solid left rim.
-  await page.mouse.click(box.x + 3, box.y + box.height / 2);
+  // Click until the score shows this note selected: an earlier edit redraws the score, and on a slow runner (Firefox
+  // in CI) a click during that redraw was lost, leaving the previous note selected and the mark on the wrong bar.
+  await expect(async () => {
+    const box = await note.boundingBox();
+    if (!box) throw new Error(`Note ${index} has no bounding box`);
+    // Whole-note centers are transparent, so click the solid left rim.
+    await page.mouse.click(box.x + 3, box.y + box.height / 2);
+    await expect(note).toHaveClass(/\bselected\b/, {
+      timeout: 15_000,
+    });
+  }).toPass({ timeout: 60_000 });
   await waitForCommandEnabled(page, 'btn-marker-5');
 };
 
