@@ -10,6 +10,8 @@ const PLAYWRIGHT_DIST_DIR = `.next-dev-playwright-${PLAYWRIGHT_PORT}-${PLAYWRIGH
 // Playwright's Firefox build runs the score engine without its optimizing WASM
 // compiler. Keep the same assertions, but allow native operations to finish.
 const SLOW_FIREFOX = process.env.PLAYWRIGHT_BROWSER === 'firefox';
+// Browsers whose CI runs retry a failed test once (see retries below).
+const SLOW_RETRY_BROWSERS = ['webkit', 'firefox'];
 
 export default defineConfig({
   testDir: './tests',
@@ -26,8 +28,10 @@ export default defineConfig({
   workers: 1,
   // WebKit's web process crashes now and then in CI ("Target crashed"), taking a random test with it, mostly after one
   // that plays audio; it did not reproduce locally with CI's audio setup. One retry runs the test again in a fresh
-  // browser. The report still lists such a test as flaky and keeps the failed attempt's trace.
-  retries: process.env.CI && process.env.PLAYWRIGHT_BROWSER === 'webkit' ? 1 : 0,
+  // browser. Playwright's Firefox has no optimizing WebAssembly compiler, so the engine runs ~10x slower there and a
+  // test can still act before a slow redraw has finished. The report still lists a test that passed on its retry as
+  // flaky and keeps the failed attempt's trace.
+  retries: process.env.CI && SLOW_RETRY_BROWSERS.includes(process.env.PLAYWRIGHT_BROWSER ?? '') ? 1 : 0,
   // Name each CI test as it starts and finishes, including its duration. This
   // identifies the active test if a long shard reaches the job limit.
   reporter: process.env.CI ? [['dot'], ['./scripts/playwright-progress-reporter.ts']] : 'line',
