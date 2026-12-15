@@ -153,14 +153,21 @@ test('blank paper with nothing selected opens the page menu, and not the browser
   await open(page);
   await runCommand(page, 'edit.deselect').catch(() => undefined);
   const paper = await blankPaper(page);
-  const prevented = page.evaluate(
-    () =>
-      new Promise<boolean>((resolve) =>
-        window.addEventListener('contextmenu', (event) => resolve(event.defaultPrevented), { once: true }),
-      ),
-  );
+  // Attach the listener before the right-click: an unawaited one could attach after the event had fired, and the
+  // test then waited forever for it (a Chromium nightly, 2026-12-15).
+  await page.evaluate(() => {
+    const record = window as unknown as { __contextMenuPrevented?: boolean };
+    delete record.__contextMenuPrevented;
+    window.addEventListener('contextmenu', (event) => (record.__contextMenuPrevented = event.defaultPrevented), {
+      once: true,
+    });
+  });
   await page.mouse.click(paper.x, paper.y, { button: 'right' });
-  expect(await prevented).toBe(true);
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as unknown as { __contextMenuPrevented?: boolean }).__contextMenuPrevented),
+    )
+    .toBe(true);
   await expect(menu(page)).toBeVisible();
   for (const id of ['format.style', 'format.pageSettings', 'format.loadStyle']) {
     await expect(page.getByTestId(`context-item-${id}`)).toBeVisible();
