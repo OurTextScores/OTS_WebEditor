@@ -55,9 +55,15 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # The runner image lists Microsoft's package repository, which this job installs nothing from. Its 403s made
+      # apt-get update fail and took whole shards down (2026-12-12, and 2026-12-16 for all three attempts below).
+      - name: Drop unused apt sources
+        run: |
+          grep -l 'packages.microsoft.com' /etc/apt/sources.list.d/* 2>/dev/null | xargs -r sudo rm -f
+          ls /etc/apt/sources.list.d/
       - name: Install ${{ matrix.browser }}
-        # --with-deps runs apt-get update, which fails the whole shard when one of the runner's package mirrors refuses
-        # for a moment (a 403 from packages.microsoft.com on 2026-12-12). Try again before giving up.
+        # --with-deps runs apt-get update, which fails the whole shard when a package mirror refuses for a moment.
+        # Try again before giving up.
         run: |
           for attempt in 1 2 3; do
             npx playwright install --with-deps ${{ matrix.browser }} && exit 0
