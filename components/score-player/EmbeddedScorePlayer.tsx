@@ -35,6 +35,8 @@ import {
   type FollowMapIndex,
 } from '@/lib/playback/score-following';
 
+/** With audio=off the host's media sets the pace: timing stays at written tempo with repeats, whatever the listener chose elsewhere. */
+const WRITTEN_PLAYBACK = { tempoPercent: 100, playRepeats: true } as const;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const pageCountBucket = (count: number) => (count <= 1 ? '1' : count <= 5 ? '2_to_5' : '6_plus');
 const durationBucket = (durationMs: number) =>
@@ -151,6 +153,7 @@ export default function EmbeddedScorePlayer() {
     setPositions,
     setFollowMap: (map) => setFollowMap(buildFollowMapIndex(map)),
     notes: { modeRef: highlightModeRef, fetchSegments },
+    fixedOptions: audioEnabled ? undefined : WRITTEN_PLAYBACK,
   });
 
   const setFollowPreference = useCallback((next: boolean) => {

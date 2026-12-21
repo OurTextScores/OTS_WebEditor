@@ -31,7 +31,7 @@ frame.contentWindow.postMessage({
 | `get-timeline` | Omit. The player answers with a `timeline` event. |
 | `get-note-events` | Omit. The player answers with a `note-events` event. |
 
-`get-timeline` and `get-note-events` may carry `requestId` (1–64 letters, digits, `.`, `_`, `:` or `-`), echoed in the answer's detail. With `audio=off` in the player URL, `play`, `pause`, `toggle`, `stop` and `set-volume` are ignored.
+`get-timeline` and `get-note-events` may carry `requestId` (1–64 letters, digits, `.`, `_`, `:` or `-`), echoed in the answer's detail. With `audio=off` in the player URL, `play`, `pause`, `toggle`, `stop` and `set-volume` are ignored, and the timeline stays at written tempo with repeats (the listener's remembered speed and repeat setting are not applied).
 
 The player posts `{type: 'ots-player:event', version: 1, playerId, event, detail}` to its configured parent origin. Events and details are:
 

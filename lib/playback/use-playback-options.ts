@@ -45,11 +45,15 @@ type OptionsTransport = {
 export function usePlaybackOptionsSync({
   score,
   transport,
+  fixed,
 }: {
   score: Score | null;
   transport: OptionsTransport;
+  /** Options to play at regardless of the remembered ones (a score that follows external media). */
+  fixed?: PlaybackOptionPreferences;
 }) {
-  const preferences = usePlaybackOptionPreferences();
+  const remembered = usePlaybackOptionPreferences();
+  const preferences = fixed ?? remembered;
   const transportRef = useRef(transport);
   useLayoutEffect(() => {
     transportRef.current = transport;

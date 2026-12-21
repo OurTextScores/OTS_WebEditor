@@ -2,6 +2,7 @@ import { continuousCursorAllowed } from '@/lib/playback/release-gates';
 import { useEffect, useLayoutEffect, useRef, type MutableRefObject } from 'react';
 import type { HighlightMode } from '@/lib/playback/player-message-api';
 import { usePlaybackOptionsSync } from '@/lib/playback/use-playback-options';
+import type { PlaybackOptionPreferences } from '@/lib/playback/playback-options-preferences';
 import type { PlaybackOptionsChange } from '@/lib/playback/options-transaction';
 import type {
   PlaybackOptions,
@@ -17,6 +18,8 @@ type Targets = {
   setPositions: (positions: Positions) => void;
   setFollowMap: (map: PlaybackFollowMap | null) => void;
   notes: { modeRef: MutableRefObject<HighlightMode>; fetchSegments: (score: Score) => unknown };
+  /** Play at these options, not the remembered ones (`audio=off`: a host's media sets the pace). */
+  fixedOptions?: PlaybackOptionPreferences;
 };
 
 type PlayerTransport = {
@@ -38,7 +41,7 @@ export function usePlaybackOptionsRefresh(
   transport: PlayerTransport,
   targets: Targets,
 ) {
-  usePlaybackOptionsSync({ score, transport });
+  usePlaybackOptionsSync({ score, transport, fixed: targets.fixedOptions });
   const options = transport.playbackOptions;
   // Read at completion, so a refresh is triggered by the revision alone.
   const targetsRef = useRef(targets);

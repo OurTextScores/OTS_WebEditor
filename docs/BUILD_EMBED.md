@@ -119,7 +119,8 @@ Optional player parameters are:
 - `highlight=note` to start with note-level tracking instead of the default measure highlighting;
 - `theme=auto|light|dark`;
 - `audio=off` for a score that follows external media (a video): no transport, volume, tempo,
-  repeat, click or count-in controls, no sound font download, and audio commands are ignored;
+  repeat, click or count-in controls, no sound font download, audio commands are ignored, and
+  timing stays at written tempo with repeats whatever the listener chose elsewhere;
 - `playerId=<bounded-id>` to identify host messages;
 - `parentOrigin=<exact-origin>` to enable cross-origin host messaging.
 
