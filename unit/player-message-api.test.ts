@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   parsePlayerCommand,
+  resolveAudioEnabled,
   resolveParentOrigin,
   resolvePlayerId,
 } from '@/lib/playback/player-message-api';
@@ -176,5 +177,36 @@ describe('player message API', () => {
         10_000,
       ),
     ).toBeNull();
+  });
+});
+
+describe('player message API: host sync queries', () => {
+  const base = { type: 'ots-player:command', version: 1, playerId: 'p1' };
+
+  it('accepts timeline and note-event queries with an optional bounded request id', () => {
+    for (const command of ['get-timeline', 'get-note-events']) {
+      expect(parsePlayerCommand({ ...base, command }, 'p1', 2_000)).toMatchObject({ command });
+      expect(
+        parsePlayerCommand({ ...base, command, requestId: 'req-1.a:b_c' }, 'p1', 2_000),
+      ).toMatchObject({ command, requestId: 'req-1.a:b_c' });
+      for (const requestId of ['', 'has space', 'x'.repeat(65), 7, null])
+        expect(parsePlayerCommand({ ...base, command, requestId }, 'p1', 2_000)).toBeNull();
+      expect(parsePlayerCommand({ ...base, command, value: 1 }, 'p1', 2_000)).toBeNull();
+    }
+  });
+
+  it('validates set-cursor like seek', () => {
+    expect(
+      parsePlayerCommand({ ...base, command: 'set-cursor', value: 1_500 }, 'p1', 2_000),
+    ).toMatchObject({ command: 'set-cursor', value: 1_500 });
+    for (const value of [-1, 2_001, Number.NaN, '5', undefined])
+      expect(parsePlayerCommand({ ...base, command: 'set-cursor', value }, 'p1', 2_000)).toBeNull();
+  });
+
+  it('turns audio off only for the exact value off', () => {
+    expect(resolveAudioEnabled('off')).toBe(false);
+    expect(resolveAudioEnabled(null)).toBe(true);
+    expect(resolveAudioEnabled('on')).toBe(true);
+    expect(resolveAudioEnabled('OFF')).toBe(true);
   });
 });

@@ -118,6 +118,8 @@ Optional player parameters are:
 - `follow=0` to disable score following initially;
 - `highlight=note` to start with note-level tracking instead of the default measure highlighting;
 - `theme=auto|light|dark`;
+- `audio=off` for a score that follows external media (a video): no transport, volume, tempo,
+  repeat, click or count-in controls, no sound font download, and audio commands are ignored;
 - `playerId=<bounded-id>` to identify host messages;
 - `parentOrigin=<exact-origin>` to enable cross-origin host messaging.
 
@@ -130,14 +132,16 @@ iframe.contentWindow.postMessage(
     type: 'ots-player:command',
     version: 1,
     playerId: 'example-player',
-    command: 'play', // play, pause, toggle, stop, seek, set-volume, set-follow, set-highlight
+    command: 'play', // play, pause, toggle, stop, seek, set-volume, set-follow, set-highlight,
+    // set-cursor, get-timeline, get-note-events
   },
   'https://example.org',
 );
 ```
 
 The player responds to the same exact origin with `ots-player:event` messages for `ready`,
-`statechange`, `timeupdate`, `pagechange`, `ended`, and `error`. Seek values are milliseconds;
+`statechange`, `timeupdate`, `pagechange`, `ended`, `error`, `seeked`, `timeline` and
+`note-events` (see [the embed contract](EMBED_CONTRACT.md#player)). Seek values are milliseconds;
 volume is between 0 and 1; follow is boolean; `set-highlight` takes `'note'` or `'measure'`.
 If `parentOrigin` is omitted, messaging defaults to
 same-origin hosts. In-frame controls remain fully functional without the message API.

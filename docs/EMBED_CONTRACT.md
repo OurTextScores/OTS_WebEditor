@@ -27,6 +27,11 @@ frame.contentWindow.postMessage({
 | `set-volume` | Finite number from 0 through 1. |
 | `set-follow` | Boolean. |
 | `set-highlight` | `note` or `measure`; availability depends on the score and playback release settings. |
+| `set-cursor` | Milliseconds, as for `seek`. Moves the cursor (and follow) without sound and without a `seeked` event: for a host that drives the score from external media. |
+| `get-timeline` | Omit. The player answers with a `timeline` event. |
+| `get-note-events` | Omit. The player answers with a `note-events` event. |
+
+`get-timeline` and `get-note-events` may carry `requestId` (1–64 letters, digits, `.`, `_`, `:` or `-`), echoed in the answer's detail. With `audio=off` in the player URL, `play`, `pause`, `toggle`, `stop` and `set-volume` are ignored.
 
 The player posts `{type: 'ots-player:event', version: 1, playerId, event, detail}` to its configured parent origin. Events and details are:
 
@@ -38,6 +43,11 @@ The player posts `{type: 'ots-player:event', version: 1, playerId, event, detail
 | `pagechange` | `page` (one-based), `pageCount` |
 | `ended` | `positionMs` |
 | `error` | `category` (`score`, `page`, or `audio`) and `message` |
+| `seeked` | The listener moved the position in the player: `positionMs`, `occurrenceIndex`, `measureIndex`, `measureFraction` (0 ≤ f < 1 through that occurrence; the three are `null` before the timeline is known) and `source` (`score` for a click on the score, `controls` for the position slider). Not sent for host `seek` or `set-cursor`. |
+| `timeline` | `requestId?`, `durationMs`, `occurrences`: `{occurrenceIndex, measureIndex, startMs, endMs, beatsMs?, downbeat?}` in playback order, repeats unrolled, in played time at the current tempo and repeat settings. |
+| `note-events` | `requestId?` and either `error`, or `notes` (`{startMs, endMs, pitch, occurrenceIndex, measureIndex}` sorted by start; percussion left out), `durationMs`, `playRepeats` and `tempoMultiplier`, in the same played time as `timeline`. |
+
+`measureIndex` counts measures from 0 in score order; `occurrenceIndex` tells repeated passes apart. Timeline and note times change with the listener's tempo and repeat settings, so a host that stores positions should store them as `(measureIndex, measureFraction)` or re-query after a `statechange`.
 
 A host must validate the expected player origin, `event.source === frame.contentWindow`, envelope version, player ID, event name and the types of fields it consumes. Do not treat an origin check alone as instance identification. Register the listener before loading the frame and remove it when the host disposes the frame. Event timing and ordering are not an acknowledgement protocol. Error text is diagnostic; hosts should handle it as untrusted text.
 

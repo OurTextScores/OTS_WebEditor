@@ -16,12 +16,11 @@ import { setVolumePreference } from '@/lib/playback/volume-preference';
 import { useVolumePreference } from '@/lib/playback/use-volume-preference';
 import { useScoreTransport } from '@/lib/playback/use-score-transport';
 import {
-  parsePlayerCommand,
-  PLAYER_MESSAGE_VERSION,
+  resolveAudioEnabled,
   resolveParentOrigin,
   resolvePlayerId,
-  type HighlightMode,
 } from '@/lib/playback/player-message-api';
+import { useHostMessaging } from './useHostMessaging';
 import DismissibleNotice from './DismissibleNotice';
 import PlayerControls from './PlayerControls';
 import PlayerOverlay from './PlayerOverlay';
@@ -56,6 +55,7 @@ export default function EmbeddedScorePlayer() {
   const initialMode = initialHighlightMode(searchParams.get('highlight'));
   const requestedPlayerId = searchParams.get('playerId');
   const requestedParentOrigin = searchParams.get('parentOrigin');
+  const audioEnabled = resolveAudioEnabled(searchParams.get('audio'));
   const theme = ['light', 'dark'].includes(searchParams.get('theme') ?? '')
     ? searchParams.get('theme')!
     : '';
@@ -201,25 +201,29 @@ export default function EmbeddedScorePlayer() {
     [audioMessage, fallbackMode, inputFormat, pageCount, timeline?.durationMs],
   );
 
-  const postPlayerEvent = useCallback(
-    (
-      event: 'ready' | 'statechange' | 'timeupdate' | 'pagechange' | 'ended' | 'error',
-      detail?: Record<string, unknown>,
-    ) => {
-      if (!parentOrigin || window.parent === window) return;
-      window.parent.postMessage(
-        {
-          type: 'ots-player:event',
-          version: PLAYER_MESSAGE_VERSION,
-          playerId,
-          event,
-          ...(detail ? { detail } : {}),
-        },
-        parentOrigin,
-      );
+  const handleSeek = useCallback(
+    (targetMs: number) => {
+      emitPlayerTelemetry('score_player_seeked');
+      seek(targetMs);
     },
-    [parentOrigin, playerId],
+    [emitPlayerTelemetry, seek],
   );
+
+  const { postPlayerEvent, userSeek } = useHostMessaging({
+    parentOrigin,
+    playerId,
+    audioEnabled,
+    scoreRef,
+    timeline,
+    transportStateRef,
+    startMsRef,
+    togglePlayPause,
+    stopAt,
+    seek: handleSeek,
+    setVolume: setVolumePreference,
+    setFollow: setFollowPreference,
+    setHighlight: setHighlightPreference,
+  });
 
   useEffect(() => {
     if (!scoreUrl) {
@@ -324,7 +328,7 @@ export default function EmbeddedScorePlayer() {
             : 0;
         setCurrentPage(clamp(initialPage, 0, Math.max(0, Number(pageTotal) - 1)));
 
-        void prefetchSoundFont(controller.signal).catch(() => null);
+        if (audioEnabled) void prefetchSoundFont(controller.signal).catch(() => null);
         setLoading(false);
       } catch (loadError) {
         if (controller.signal.aborted) return;
@@ -347,6 +351,7 @@ export default function EmbeddedScorePlayer() {
       });
     };
   }, [
+    audioEnabled,
     configuredStartSeconds,
     disposeTransport,
     loadAttempt,
@@ -524,61 +529,6 @@ export default function EmbeddedScorePlayer() {
     });
   }, [audioMessage, emitPlayerTelemetry, error, hasPlaybackFailure, pageError, postPlayerEvent]);
 
-  const handleSeek = useCallback(
-    (targetMs: number) => {
-      emitPlayerTelemetry('score_player_seeked');
-      seek(targetMs);
-    },
-    [emitPlayerTelemetry, seek],
-  );
-
-  useEffect(() => {
-    if (!parentOrigin) return;
-    const onMessage = (event: MessageEvent) => {
-      if (event.source !== window.parent || event.origin !== parentOrigin) return;
-      const command = parsePlayerCommand(event.data, playerId, timeline?.durationMs ?? 0);
-      if (!command) return;
-      switch (command.command) {
-        case 'play':
-          if (!['playing', 'preparing'].includes(transportStateRef.current)) void togglePlayPause();
-          break;
-        case 'pause':
-          if (transportStateRef.current === 'playing') void togglePlayPause();
-          break;
-        case 'toggle':
-          void togglePlayPause();
-          break;
-        case 'stop':
-          void stopAt(startMsRef.current);
-          break;
-        case 'seek':
-          handleSeek(command.value as number);
-          break;
-        case 'set-volume':
-          setVolumePreference(command.value as number);
-          break;
-        case 'set-follow':
-          setFollowPreference(command.value as boolean);
-          break;
-        case 'set-highlight':
-          setHighlightPreference(command.value as HighlightMode);
-          break;
-      }
-    };
-    window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
-  }, [
-    handleSeek,
-    parentOrigin,
-    playerId,
-    setFollowPreference,
-    setHighlightPreference,
-    stopAt,
-    timeline?.durationMs,
-    togglePlayPause,
-    transportStateRef,
-  ]);
-
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const root = playerRootRef.current;
@@ -590,6 +540,7 @@ export default function EmbeddedScorePlayer() {
         target instanceof HTMLSelectElement ||
         target instanceof HTMLTextAreaElement ||
         target.isContentEditable;
+      if (!audioEnabled) return;
       if (event.key === ' ' && !ownsTextInput) {
         event.preventDefault();
         void togglePlayPause();
@@ -600,7 +551,7 @@ export default function EmbeddedScorePlayer() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [stopAt, togglePlayPause]);
+  }, [audioEnabled, stopAt, togglePlayPause]);
 
   const loadNextProgressivePage = useCallback(
     async (navigateToPage: boolean) => {
@@ -824,7 +775,7 @@ export default function EmbeddedScorePlayer() {
                             .filter((o) => o.measureIndex === box.id)
                             .map((o) => o.startMs);
                     const targetMs = passTime(times, timeline, positionRef.current);
-                    if (targetMs !== null) handleSeek(targetMs);
+                    if (targetMs !== null) userSeek(targetMs, 'score');
                   }}
                 />
               )}
@@ -860,6 +811,7 @@ export default function EmbeddedScorePlayer() {
         {transportAnnouncement}
       </div>
       <PlayerControls
+        audio={audioEnabled}
         state={transport}
         disabled={loading || Boolean(error) || !score}
         positionMs={positionMs}
@@ -877,7 +829,7 @@ export default function EmbeddedScorePlayer() {
         title={title}
         onTogglePlayPause={() => void togglePlayPause()}
         onStop={() => void stopAt(startMsRef.current)}
-        onSeek={handleSeek}
+        onSeek={(targetMs) => userSeek(targetMs, 'controls')}
         onVolume={setVolumePreference}
         onPreviousPage={() => {
           suspendFollowTemporarily();

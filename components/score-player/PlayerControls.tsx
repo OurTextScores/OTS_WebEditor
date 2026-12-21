@@ -20,6 +20,8 @@ import ExportVideoControl from './ExportVideoControl';
 import { PlayRepeatsToggle, TempoControl, PresentationTimingControl } from '../playback-controls';
 
 type Props = {
+  /** False for audio=off: no transport, volume, tempo, repeat, click or count-in controls. */
+  audio?: boolean;
   state: 'idle' | 'preparing' | 'playing' | 'paused' | 'ended' | 'unavailable';
   disabled?: boolean;
   positionMs: number;
@@ -136,24 +138,28 @@ function PlayerToggles({ compact, ...props }: Props & { compact?: boolean }) {
           onToggle={props.onToggleHighlight}
         />
       )}
-      <PlayerToggle
-        label="Click"
-        title={props.clickEnabled ? 'Turn the metronome off' : 'Turn the metronome on'}
-        ariaLabel="Metronome"
-        pressed={props.clickEnabled}
-        disabled={props.disabled}
-        compact={compact}
-        onToggle={props.onToggleClick}
-      />
-      <PlayerToggle
-        label="Count"
-        title={props.countInEnabled ? 'No count-in' : 'Count in one measure before playing'}
-        ariaLabel="Count-in"
-        pressed={props.countInEnabled}
-        disabled={props.disabled || !props.clickEnabled}
-        compact={compact}
-        onToggle={props.onToggleCountIn}
-      />
+      {props.audio !== false && (
+        <>
+          <PlayerToggle
+            label="Click"
+            title={props.clickEnabled ? 'Turn the metronome off' : 'Turn the metronome on'}
+            ariaLabel="Metronome"
+            pressed={props.clickEnabled}
+            disabled={props.disabled}
+            compact={compact}
+            onToggle={props.onToggleClick}
+          />
+          <PlayerToggle
+            label="Count"
+            title={props.countInEnabled ? 'No count-in' : 'Count in one measure before playing'}
+            ariaLabel="Count-in"
+            pressed={props.countInEnabled}
+            disabled={props.disabled || !props.clickEnabled}
+            compact={compact}
+            onToggle={props.onToggleCountIn}
+          />
+        </>
+      )}
     </>
   );
 }
@@ -225,82 +231,86 @@ export default function PlayerControls(props: Props) {
 
   return (
     <div className="sticky bottom-0 z-20 border-t border-[var(--player-border)] bg-[var(--player-panel)] px-3 py-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center gap-2">
-        <button
-          type="button"
-          className={controlClass}
-          onClick={props.onStop}
-          disabled={transportDisabled || props.positionMs <= (props.startPositionMs ?? 0)}
-          title="Stop and rewind"
-          aria-label="Stop and rewind"
-        >
-          <RotateCcw size={18} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          data-testid="player-play"
-          className={`${controlClass} !border-cyan-600 !bg-cyan-600 !text-white hover:!bg-cyan-700`}
-          onClick={props.onTogglePlayPause}
-          disabled={transportDisabled}
-          title={playLabel}
-          aria-label={playLabel}
-        >
-          {showPause ? (
-            <Pause size={20} aria-hidden="true" />
-          ) : (
-            <Play size={20} aria-hidden="true" />
-          )}
-        </button>
-        <span className="w-12 shrink-0 text-right font-mono text-xs tabular-nums text-[var(--player-muted)]">
-          {formatPlaybackTime(displayedPosition)}
-        </span>
-        <input
-          data-testid="player-seek"
-          className="min-w-0 flex-1 accent-cyan-600"
-          type="range"
-          min={0}
-          max={Math.max(0, props.durationMs)}
-          step={100}
-          value={Math.min(displayedPosition, Math.max(0, props.durationMs))}
-          disabled={Boolean(props.disabled) || props.durationMs <= 0 || props.state === 'preparing'}
-          aria-label="Playback position"
-          aria-valuetext={`${formatPlaybackTime(displayedPosition)} of ${formatPlaybackTime(props.durationMs)}${props.currentMeasureNumber ? `, measure ${props.currentMeasureNumber}` : ''}`}
-          onPointerDown={(event) => {
-            if (keyboardSeekTimerRef.current) clearTimeout(keyboardSeekTimerRef.current);
-            scrubbingRef.current = true;
-            setDraftPosition(props.positionMs);
-            setScrubbing(true);
-            event.currentTarget.setPointerCapture?.(event.pointerId);
-          }}
-          onChange={(event) => {
-            const value = Number(event.currentTarget.value);
-            setDraftPosition(value);
-            if (!scrubbingRef.current) scheduleKeyboardSeek(value);
-          }}
-          onPointerUp={(event) => commitSeek(Number(event.currentTarget.value))}
-          onPointerCancel={(event) => commitSeek(Number(event.currentTarget.value))}
-          onLostPointerCapture={(event) => commitSeek(Number(event.currentTarget.value))}
-        />
-        <span className="w-12 shrink-0 font-mono text-xs tabular-nums text-[var(--player-muted)]">
-          {formatPlaybackTime(props.durationMs)}
-        </span>
-        <label
-          className="hidden items-center gap-1 text-[var(--player-muted)] sm:flex"
-          title="Volume"
-        >
-          <Volume2 size={17} aria-hidden="true" />
+      {props.audio !== false && (
+        <div className="mx-auto flex max-w-6xl items-center gap-2">
+          <button
+            type="button"
+            className={controlClass}
+            onClick={props.onStop}
+            disabled={transportDisabled || props.positionMs <= (props.startPositionMs ?? 0)}
+            title="Stop and rewind"
+            aria-label="Stop and rewind"
+          >
+            <RotateCcw size={18} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            data-testid="player-play"
+            className={`${controlClass} !border-cyan-600 !bg-cyan-600 !text-white hover:!bg-cyan-700`}
+            onClick={props.onTogglePlayPause}
+            disabled={transportDisabled}
+            title={playLabel}
+            aria-label={playLabel}
+          >
+            {showPause ? (
+              <Pause size={20} aria-hidden="true" />
+            ) : (
+              <Play size={20} aria-hidden="true" />
+            )}
+          </button>
+          <span className="w-12 shrink-0 text-right font-mono text-xs tabular-nums text-[var(--player-muted)]">
+            {formatPlaybackTime(displayedPosition)}
+          </span>
           <input
-            aria-label="Volume"
-            className="w-20 accent-cyan-600"
+            data-testid="player-seek"
+            className="min-w-0 flex-1 accent-cyan-600"
             type="range"
             min={0}
-            max={1}
-            step={0.05}
-            value={props.volume}
-            onChange={(event) => props.onVolume(Number(event.currentTarget.value))}
+            max={Math.max(0, props.durationMs)}
+            step={100}
+            value={Math.min(displayedPosition, Math.max(0, props.durationMs))}
+            disabled={
+              Boolean(props.disabled) || props.durationMs <= 0 || props.state === 'preparing'
+            }
+            aria-label="Playback position"
+            aria-valuetext={`${formatPlaybackTime(displayedPosition)} of ${formatPlaybackTime(props.durationMs)}${props.currentMeasureNumber ? `, measure ${props.currentMeasureNumber}` : ''}`}
+            onPointerDown={(event) => {
+              if (keyboardSeekTimerRef.current) clearTimeout(keyboardSeekTimerRef.current);
+              scrubbingRef.current = true;
+              setDraftPosition(props.positionMs);
+              setScrubbing(true);
+              event.currentTarget.setPointerCapture?.(event.pointerId);
+            }}
+            onChange={(event) => {
+              const value = Number(event.currentTarget.value);
+              setDraftPosition(value);
+              if (!scrubbingRef.current) scheduleKeyboardSeek(value);
+            }}
+            onPointerUp={(event) => commitSeek(Number(event.currentTarget.value))}
+            onPointerCancel={(event) => commitSeek(Number(event.currentTarget.value))}
+            onLostPointerCapture={(event) => commitSeek(Number(event.currentTarget.value))}
           />
-        </label>
-      </div>
+          <span className="w-12 shrink-0 font-mono text-xs tabular-nums text-[var(--player-muted)]">
+            {formatPlaybackTime(props.durationMs)}
+          </span>
+          <label
+            className="hidden items-center gap-1 text-[var(--player-muted)] sm:flex"
+            title="Volume"
+          >
+            <Volume2 size={17} aria-hidden="true" />
+            <input
+              aria-label="Volume"
+              className="w-20 accent-cyan-600"
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={props.volume}
+              onChange={(event) => props.onVolume(Number(event.currentTarget.value))}
+            />
+          </label>
+        </div>
+      )}
 
       <div className="mx-auto mt-2 flex max-w-6xl items-center justify-between gap-2 text-xs text-[var(--player-muted)]">
         <div className="flex items-center gap-1">
@@ -367,7 +377,7 @@ export default function PlayerControls(props: Props) {
           >
             <span className="font-semibold">Follow</span>
           </button>
-          <PlayerOptions />
+          {props.audio !== false && <PlayerOptions />}
           <PlayerToggles {...props} />
           {props.score !== undefined && <PlayerExport {...props} />}
           {props.score !== undefined && <PlayerEmbed {...props} />}
@@ -380,20 +390,22 @@ export default function PlayerControls(props: Props) {
             <span className="text-xs font-semibold">More</span>
           </summary>
           <div className="absolute bottom-12 right-0 z-30 flex w-64 flex-col gap-3 rounded-lg border border-[var(--player-border)] bg-[var(--player-panel)] p-3 text-[var(--player-text)] shadow-raised">
-            <label className="flex min-h-11 items-center gap-2" title="Volume">
-              <Volume2 size={18} aria-hidden="true" />
-              <span>Volume</span>
-              <input
-                aria-label="Volume"
-                className="min-w-0 flex-1 accent-cyan-600"
-                type="range"
-                min={0}
-                max={1}
-                step={0.05}
-                value={props.volume}
-                onChange={(event) => props.onVolume(Number(event.currentTarget.value))}
-              />
-            </label>
+            {props.audio !== false && (
+              <label className="flex min-h-11 items-center gap-2" title="Volume">
+                <Volume2 size={18} aria-hidden="true" />
+                <span>Volume</span>
+                <input
+                  aria-label="Volume"
+                  className="min-w-0 flex-1 accent-cyan-600"
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={props.volume}
+                  onChange={(event) => props.onVolume(Number(event.currentTarget.value))}
+                />
+              </label>
+            )}
             {/* The round controls do not fit one row of the 16rem menu, so the row wraps. */}
             <div
               className="flex flex-wrap items-center justify-center gap-1"
@@ -436,7 +448,7 @@ export default function PlayerControls(props: Props) {
               >
                 <span className="text-caption font-semibold">Follow</span>
               </button>
-              <PlayerOptions compact />
+              {props.audio !== false && <PlayerOptions compact />}
               <PlayerToggles {...props} compact />
               {props.score !== undefined && <PlayerExport {...props} compact />}
               {props.score !== undefined && <PlayerEmbed {...props} compact />}
